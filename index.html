@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>For Lovenda &mdash; A Love Letter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,600&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;1,400&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #000000;
+      color: #f4eef0;
+      font-family: "IBM Plex Mono", "JetBrains Mono", Consolas, monospace;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      display: block;
+      cursor: default;
+      will-change: contents;
+    }
+
+    #stage.clickable {
+      cursor: pointer;
+    }
+
+    .hud-hint {
+      position: fixed;
+      bottom: calc(clamp(54px, 11vh, 98px) + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+      font-size: clamp(10px, 2.6vw, 13px);
+      letter-spacing: clamp(0.14em, 0.4vw, 0.22em);
+      text-transform: lowercase;
+      color: rgba(228, 202, 212, 0.72);
+      text-shadow: 0 0 16px rgba(255, 80, 125, 0.28);
+      animation: breathe 3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    .hud-hint.hidden {
+      opacity: 0;
+      transform: translateX(-50%) translateY(6px);
+      animation: none;
+    }
+
+    @keyframes breathe {
+      0%, 100% { opacity: 0.36; transform: translateX(-50%) translateY(0); }
+      50% { opacity: 0.92; transform: translateX(-50%) translateY(-4px); }
+    }
+
+    /* Modern glassmorphic controls dock */
+    .controls {
+      position: fixed;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      right: calc(16px + env(safe-area-inset-right, 0px));
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 999px;
+      background: rgba(18, 10, 14, 0.46);
+      border: 1px solid rgba(255, 190, 210, 0.14);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 220, 232, 0.08);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 20;
+      transition: opacity 0.5s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      background: rgba(255, 220, 232, 0.05);
+      border: 1px solid rgba(255, 190, 208, 0.18);
+      color: rgba(244, 228, 234, 0.86);
+      font-family: inherit;
+      font-size: clamp(9.5px, 2.2vw, 11px);
+      letter-spacing: 0.14em;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition:
+        border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(82, 22, 42, 0.72);
+      border-color: rgba(255, 128, 168, 0.62);
+      color: #fff;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(255, 65, 118, 0.24);
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(0) scale(0.96);
+    }
+
+    .ctrl-btn.hidden {
+      display: none;
+    }
+
+    .hud-bloom-caption {
+      position: fixed;
+      bottom: calc(clamp(68px, 9.5vh, 88px) + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      max-width: calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+      font-family: "Cormorant Garamond", "IBM Plex Mono", Georgia, serif;
+      font-style: italic;
+      font-weight: 500;
+      font-size: clamp(16px, 3.8vw, 24px);
+      letter-spacing: 0.08em;
+      color: rgba(246, 206, 220, 0.82);
+      text-shadow: 0 0 22px rgba(255, 72, 126, 0.36);
+      opacity: 0;
+      transition:
+        opacity 2.2s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 2.2s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    .hud-bloom-caption.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Ultra-thin cinematic progress hairline along the bottom edge */
+    .progress-bar {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 2px;
+      pointer-events: none;
+      z-index: 25;
+      background: rgba(255, 190, 210, 0.08);
+      opacity: 0;
+      transition: opacity 0.7s ease;
+    }
+
+    .progress-bar.visible {
+      opacity: 1;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(168, 22, 68, 0.75), rgba(255, 118, 160, 0.95), rgba(255, 222, 232, 0.9));
+      box-shadow: 0 0 10px rgba(255, 92, 142, 0.65);
+      transform-origin: left center;
+      will-change: width;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.66) 100%);
+    }
+
+    /* Mobile portrait */
+    @media (max-width: 640px) {
+      .controls {
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        right: 50%;
+        transform: translateX(50%);
+        gap: 5px;
+        padding: 4px;
+      }
+      .ctrl-btn {
+        font-size: 9.5px;
+        padding: 7px 12px;
+        letter-spacing: 0.12em;
+      }
+      .hud-hint {
+        bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      }
+      .hud-bloom-caption {
+        bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+
+    /* Very narrow phones (320px - 375px) */
+    @media (max-width: 380px) {
+      .ctrl-btn {
+        font-size: 9px;
+        padding: 6px 10px;
+        letter-spacing: 0.08em;
+      }
+      .hud-hint {
+        font-size: 10px;
+        letter-spacing: 0.12em;
+      }
+      .hud-bloom-caption {
+        font-size: 15px;
+      }
+    }
+
+    /* Short landscape phones (e.g., 844x390, 740x360) */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .controls {
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        right: calc(14px + env(safe-area-inset-right, 0px));
+        transform: none;
+        padding: 3px 4px;
+      }
+      .ctrl-btn {
+        font-size: 9px;
+        padding: 5px 10px;
+      }
+      .hud-hint {
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        font-size: 10px;
+      }
+      .hud-bloom-caption {
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        left: calc(20px + env(safe-area-inset-left, 0px));
+        transform: translateY(8px);
+        text-align: left;
+        font-size: 15px;
+      }
+      .hud-bloom-caption.visible {
+        transform: translateY(0);
+      }
+    }
+
+    /* Tablets (portrait & landscape) */
+    @media (min-width: 641px) and (max-width: 1180px) {
+      .hud-bloom-caption {
+        font-size: clamp(19px, 2.8vw, 24px);
+      }
+      .controls {
+        bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+        right: calc(22px + env(safe-area-inset-right, 0px));
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+  <div class="vignette"></div>
+
+  <div class="hud-hint" id="hudHint">tap the envelope to open</div>
+
+  <div class="hud-bloom-caption" id="hudCaption">for you, Lovenda &mdash; some feelings stay.</div>
+
+  <div class="controls" id="controlsDock">
+    <button class="ctrl-btn hidden" id="skipBtn" type="button">next</button>
+    <button class="ctrl-btn" id="soundBtn" type="button">sound: on</button>
+    <button class="ctrl-btn hidden" id="replayBtn" type="button">replay</button>
+  </div>
+
+  <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <audio id="bgMusic" src="music.mp3" preload="auto"></audio>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("stage");
+      const ctx = canvas.getContext("2d", { alpha: false });
+
+      const hudHint = document.getElementById("hudHint");
+      const hudCaption = document.getElementById("hudCaption");
+      const soundBtn = document.getElementById("soundBtn");
+      const replayBtn = document.getElementById("replayBtn");
+      const skipBtn = document.getElementById("skipBtn");
+      const progressBar = document.getElementById("progressBar");
+      const progressFill = document.getElementById("progressFill");
+      const bgMusic = document.getElementById("bgMusic");
+
+      let W = 0, H = 0, DPR = 1, CX = 0, CY = 0, SCALE = 1;
+      let soundOn = true;
+      let rosePulse = 0; // gentle pulse when user taps/clicks the blooming rose
+
+      // Audio smooth fade controller
+      let musicTargetVol = 0;
+      let musicCurrentVol = 0;
+      bgMusic.volume = 0;
+
+      // Mouse / touch parallax & smoothed hover
+      const pointer = {
+        x: 0, y: 0,
+        tx: 0, ty: 0,
+        rawX: -999, rawY: -999,
+        hoverEnv: false,
+        hoverAmt: 0, // smoothed 0..1
+        lastTrailX: -999,
+        lastTrailY: -999
+      };
+
+      // Letter content personalized for Lovenda
+      const LETTER_LINES = [
+        "If I could give you one thing,",
+        "",
+        "I'd let you see yourself",
+        "the way I do."
+      ];
+      const FULL_LETTER = LETTER_LINES.join("\n");
+      const LETTER_SIGNATURE = "— for Lovenda";
+
+      // Sequence timing constants
+      const T_OPEN_END = 5.9;
+      const T_DISSOLVE_END = 8.5;
+      const T_BLOOM_DUR = 4.4;
+      const T_TOTAL = T_DISSOLVE_END + T_BLOOM_DUR;
+
+      // ASCII vocabulary matching reference aesthetic
+      const ASCII_CHARS = "abcdefghijklmnopqrstuvwxyz.:+*#01";
+      const ENV_CHARS = "abcdefghijklmnopqrstuvwxyz.:+|/\\=-";
+      const ROSE_CHARS = "abcdefghijklmnopqrstuvwxyz.:*";
+
+      // Deterministic PRNG for consistent organic beauty
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const rand = mulberry32(20261226);
+
+      // Easing helpers
+      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const damp = (cur, target, lambda, dt) => lerp(cur, target, 1 - Math.exp(-lambda * dt));
+      const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+      const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const easeOutQuart = (t) => 1 - Math.pow(1 - t, 4);
+      const easeOutQuint = (t) => 1 - Math.pow(1 - t, 5);
+      const easeInOutSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
+
+      // Quantized font helper to avoid ctx.font thrashing (huge smoothness boost)
+      let currentFontKey = "";
+      function setMonoFont(sizePx, weight = "") {
+        const q = Math.max(3, Math.round(sizePx * 2) * 0.5);
+        const key = weight ? `${weight}|${q}` : `${q}`;
+        if (key !== currentFontKey) {
+          currentFontKey = key;
+          ctx.font = weight
+            ? `${weight} ${q}px "IBM Plex Mono", "JetBrains Mono", Consolas, monospace`
+            : `${q}px "IBM Plex Mono", Consolas, monospace`;
+        }
+      }
+      function resetFontCache() {
+        currentFontKey = "";
+      }
+
+      // Timeline states
+      // 'idle' -> user hasn't clicked yet
+      // 'opening' -> flap opens, seal pops, card slides up & typewrites (0..5.1s)
+      // 'dissolve' -> card + envelope swirl into neon crimson beam & stem grows (5.1..7.7s)
+      // 'bloom' -> bud unfurls into full 3D ASCII crimson rose (7.7s+)
+      let state = "idle";
+      let seqTime = 0;
+      let globalTime = 0;
+      let lastTs = 0;
+
+      // Envelope geometry (normalized units relative to SCALE)
+      const ENV_W = 300;
+      const ENV_H = 196;
+
+      // Pre-built ASCII envelope texture points (grouped by quantized size for speed)
+      const envPoints = [];
+      const envFrontPoints = []; // pre-filtered points excluding top flap
+      const flapPoints = [];
+      function buildEnvelopeGeometry() {
+        envPoints.length = 0;
+        envFrontPoints.length = 0;
+        flapPoints.length = 0;
+        const r = mulberry32(42);
+        const stepX = 4.6;
+        const stepY = 5.4;
+
+        for (let y = -ENV_H / 2; y <= ENV_H / 2; y += stepY) {
+          for (let x = -ENV_W / 2; x <= ENV_W / 2; x += stepX) {
+            const nx = x / (ENV_W / 2);
+            const ny = y / (ENV_H / 2);
+
+            // Diagonal fold distances for V-envelope creases
+            const diagTop = Math.abs((ny + 1) - (1 - Math.abs(nx)) * 1.15);
+            const diagBot = Math.abs((1 - ny) - (1 - Math.abs(nx)) * 1.05);
+
+            // Distance to top flap triangle boundary
+            const inTopFlap = ny < -1 + (1 - Math.abs(nx)) * 1.15;
+
+            // Subtle paper lighting
+            let lum = 0.56 + (r() - 0.5) * 0.22;
+
+            // Crease shadows & highlights
+            if (diagTop < 0.095) lum *= 0.28 + diagTop * 4.5;
+            else if (diagTop < 0.14) lum += 0.16;
+
+            if (!inTopFlap && diagBot < 0.08) lum *= 0.42 + diagBot * 5.0;
+
+            // Slight bottom/side shading
+            if (ny > 0.25) lum -= (ny - 0.25) * 0.16;
+            lum += Math.abs(nx) * 0.06;
+
+            // Slight weave pattern
+            lum += ((Math.round((x + ENV_W) / stepX) + Math.round((y + ENV_H) / stepY)) % 2 === 0 ? 0.06 : -0.05);
+
+            // Outer border crispness
+            const edgeDist = Math.min(ENV_W / 2 - Math.abs(x), ENV_H / 2 - Math.abs(y));
+            if (edgeDist < 6) lum += 0.14;
+
+            lum = clamp(lum, 0.08, 1.0);
+            const ch = ENV_CHARS[Math.floor(r() * ENV_CHARS.length)];
+            // Quantize base size into 3 clean buckets so ctx.font barely switches
+            const rawSize = 5.2 + r() * 2.1;
+            const sizeBucket = rawSize < 5.9 ? 5.5 : rawSize < 6.6 ? 6.2 : 7.0;
+
+            const pt = {
+              x, y,
+              ch,
+              lum,
+              inTopFlap,
+              size: sizeBucket,
+              seed: r() * Math.PI * 2,
+              warm: r() * 0.14
+            };
+            if (inTopFlap) {
+              flapPoints.push(pt);
+            } else {
+              envFrontPoints.push(pt);
+            }
+            envPoints.push(pt);
+          }
+        }
+
+        // Sort by size bucket so ctx.font only changes 3 times per layer
+        const bySize = (a, b) => a.size - b.size;
+        envPoints.sort(bySize);
+        envFrontPoints.sort(bySize);
+        flapPoints.sort(bySize);
+      }
+
+      // Pre-built offscreen canvas for the glossy 3D ruby-red wax-seal heart
+      const heartCanvas = document.createElement("canvas");
+      heartCanvas.width = 240;
+      heartCanvas.height = 240;
+      function buildHeartWaxSeal() {
+        const hctx = heartCanvas.getContext("2d");
+        const cx = 120, cy = 114, s = 4.5;
+        hctx.clearRect(0, 0, 240, 240);
+
+        // Soft crimson outer halo
+        const halo = hctx.createRadialGradient(cx, cy + 4, 18, cx, cy + 4, 96);
+        halo.addColorStop(0, "rgba(210, 24, 62, 0.58)");
+        halo.addColorStop(0.55, "rgba(130, 8, 32, 0.24)");
+        halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+        hctx.fillStyle = halo;
+        hctx.fillRect(0, 0, 240, 240);
+
+        // Heart path
+        const traceHeart = (scale = 1, ox = 0, oy = 0) => {
+          hctx.beginPath();
+          for (let i = 0; i <= 120; i++) {
+            const t = (i / 120) * Math.PI * 2;
+            const hx = 16 * Math.pow(Math.sin(t), 3);
+            const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+            const px = cx + ox + hx * s * scale;
+            const py = cy + oy + hy * s * scale;
+            if (i === 0) hctx.moveTo(px, py);
+            else hctx.lineTo(px, py);
+          }
+          hctx.closePath();
+        };
+
+        // Deep drop shadow onto envelope
+        hctx.save();
+        hctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+        hctx.shadowBlur = 18;
+        hctx.shadowOffsetY = 8;
+        traceHeart(1.0);
+        hctx.fillStyle = "#520416";
+        hctx.fill();
+        hctx.restore();
+
+        // Rich 3D velvet ruby gradient fill
+        traceHeart(1.0);
+        const bodyGrad = hctx.createRadialGradient(cx - 20, cy - 24, 6, cx + 6, cy + 16, 98);
+        bodyGrad.addColorStop(0, "#ff5c7c");
+        bodyGrad.addColorStop(0.24, "#d41942");
+        bodyGrad.addColorStop(0.58, "#7e0620");
+        bodyGrad.addColorStop(0.88, "#3e020f");
+        bodyGrad.addColorStop(1, "#240008");
+        hctx.fillStyle = bodyGrad;
+        hctx.fill();
+
+        // Subtle waxy texture speckles clipped inside heart
+        hctx.save();
+        traceHeart(0.98);
+        hctx.clip();
+        const r = mulberry32(99);
+        for (let i = 0; i < 420; i++) {
+          const px = cx + (r() - 0.5) * 160;
+          const py = cy + (r() - 0.5) * 150;
+          hctx.fillStyle = r() > 0.5 ? `rgba(255,140,165,${0.03 + r() * 0.08})` : `rgba(20,0,6,${0.05 + r() * 0.1})`;
+          hctx.fillRect(px, py, 2, 2);
+        }
+
+        // Specular highlight left lobe
+        const spec1 = hctx.createRadialGradient(cx - 28, cy - 22, 2, cx - 26, cy - 20, 34);
+        spec1.addColorStop(0, "rgba(255, 224, 232, 0.72)");
+        spec1.addColorStop(0.4, "rgba(255, 110, 140, 0.25)");
+        spec1.addColorStop(1, "rgba(255, 110, 140, 0)");
+        hctx.fillStyle = spec1;
+        hctx.fillRect(0, 0, 240, 240);
+
+        // Soft secondary highlight right lobe
+        const spec2 = hctx.createRadialGradient(cx + 26, cy - 22, 1, cx + 26, cy - 20, 24);
+        spec2.addColorStop(0, "rgba(255, 180, 200, 0.34)");
+        spec2.addColorStop(1, "rgba(255, 110, 140, 0)");
+        hctx.fillStyle = spec2;
+        hctx.fillRect(0, 0, 240, 240);
+
+        // Rim light bottom edge
+        traceHeart(0.95);
+        hctx.strokeStyle = "rgba(255, 90, 130, 0.26)";
+        hctx.lineWidth = 2.5;
+        hctx.stroke();
+        hctx.restore();
+      }
+
+      // Ambient drifting crimson rose petals, stardust & soft bokeh orbs
+      const bgPetals = [];
+      const stardust = [];
+      const bokehOrbs = [];
+      const cursorTrail = [];
+
+      function initAtmosphere() {
+        bgPetals.length = 0;
+        stardust.length = 0;
+        bokehOrbs.length = 0;
+
+        for (let i = 0; i < 24; i++) {
+          bgPetals.push({
+            x: rand(),
+            y: rand(),
+            vx: (rand() - 0.5) * 0.014,
+            vy: 0.012 + rand() * 0.022,
+            size: 6 + rand() * 11,
+            rot: rand() * Math.PI * 2,
+            vrot: (rand() - 0.5) * 1.1,
+            tilt: rand() * Math.PI * 2,
+            vtilt: 0.7 + rand() * 1.2,
+            alpha: 0.24 + rand() * 0.44,
+            depth: 0.35 + rand() * 0.85
+          });
+        }
+
+        for (let i = 0; i < 82; i++) {
+          stardust.push({
+            x: rand(),
+            y: rand(),
+            vy: -(0.004 + rand() * 0.011),
+            r: 0.6 + rand() * 1.5,
+            phase: rand() * Math.PI * 2,
+            speed: 0.9 + rand() * 2.1,
+            depth: 0.3 + rand() * 0.9,
+            color: rand() > 0.25 ? "255,215,226" : "255,90,130"
+          });
+        }
+
+        // Subtle out-of-focus crimson/warm-rose ambient bokeh orbs
+        for (let i = 0; i < 10; i++) {
+          bokehOrbs.push({
+            x: rand(),
+            y: rand(),
+            vx: (rand() - 0.5) * 0.008,
+            vy: -(0.004 + rand() * 0.008),
+            r: 36 + rand() * 68,
+            phase: rand() * Math.PI * 2,
+            alpha: 0.03 + rand() * 0.045,
+            hue: rand() > 0.4 ? "215, 24, 76" : "255, 118, 152"
+          });
+        }
+      }
+
+      // Spawn subtle glowing stardust trail on pointer move
+      function spawnCursorTrail(x, y) {
+        if (cursorTrail.length > 42) cursorTrail.shift();
+        cursorTrail.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 18,
+          vy: -8 - Math.random() * 20,
+          age: 0,
+          life: 0.55 + Math.random() * 0.45,
+          r: 1.0 + Math.random() * 1.6,
+          col: Math.random() > 0.35 ? "255, 200, 218" : "255, 86, 132"
+        });
+      }
+
+      // Seal burst particles & shockwave rings on click
+      const sealBurst = [];
+      const shockwaves = [];
+      function spawnSealBurst() {
+        sealBurst.length = 0;
+        shockwaves.length = 0;
+
+        shockwaves.push({
+          age: 0,
+          life: 1.15,
+          maxR: 170,
+          color: "255, 112, 152"
+        });
+        shockwaves.push({
+          age: -0.09,
+          life: 0.95,
+          maxR: 120,
+          color: "255, 215, 228"
+        });
+
+        for (let i = 0; i < 96; i++) {
+          const ang = rand() * Math.PI * 2;
+          const spd = 48 + rand() * 255;
+          sealBurst.push({
+            x: 0,
+            y: 4,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 38,
+            life: 0.8 + rand() * 1.05,
+            age: 0,
+            size: 2.2 + rand() * 4.4,
+            ch: rand() > 0.52 ? "*" : ASCII_CHARS[Math.floor(rand() * ASCII_CHARS.length)],
+            col: rand() > 0.35 ? [255, 76, 122] : [255, 224, 232]
+          });
+        }
+      }
+
+      // Morph / collapse particle cloud (scene 3 -> 4 -> 5)
+      const morphParticles = [];
+      function buildMorphParticles() {
+        morphParticles.length = 0;
+        const r = mulberry32(777);
+        const total = 1480;
+        for (let i = 0; i < total; i++) {
+          const isCard = i < 430;
+          let sx, sy, color;
+          if (isCard) {
+            sx = (r() - 0.5) * (ENV_W * 0.84);
+            sy = lerp(-ENV_H * 0.95, -ENV_H * 0.12, r());
+            color = r() > 0.22 ? [242, 232, 220] : [255, 190, 208];
+          } else {
+            sx = (r() - 0.5) * ENV_W * 0.98;
+            sy = (r() - 0.5) * ENV_H * 0.98;
+            color = r() > 0.3 ? [225, 210, 214] : [255, 108, 148];
+          }
+          // Target along vertical blazing crimson-pink stem column
+          const tx = (r() - 0.5) * 44;
+          const ty = lerp(-155, 140, r());
+          const swirlDir = r() > 0.5 ? 1 : -1;
+          const rawSize = 5 + r() * 4.5;
+          const sizeBucket = rawSize < 6.4 ? 5.5 : rawSize < 7.8 ? 7.0 : 8.5;
+          morphParticles.push({
+            sx, sy,
+            tx, ty,
+            delay: r() * 0.32,
+            swirl: swirlDir * (28 + r() * 92),
+            sparkVx: (r() - 0.5) * 185,
+            sparkVy: (r() - 0.5) * 120 - 25,
+            size: sizeBucket,
+            ch: ASCII_CHARS[Math.floor(r() * ASCII_CHARS.length)],
+            baseCol: color,
+            hotCol: r() > 0.3 ? [255, 62, 112] : [255, 218, 228],
+            seed: r() * Math.PI * 2
+          });
+        }
+        morphParticles.sort((a, b) => a.size - b.size);
+      }
+
+      // -------------------------------------------------------------
+      // 3D ASCII / DOT-MATRIX CRIMSON ROSE + STEM + LEAVES
+      // -------------------------------------------------------------
+      const rosePoints = [];
+      const stemPoints = [];
+      const leafPoints = [];
+
+      function buildRose3D() {
+        rosePoints.length = 0;
+        stemPoints.length = 0;
+        leafPoints.length = 0;
+        const r = mulberry32(314159);
+
+        // 1. Curved realistic stem (from y = -112 down to y = +212)
+        const stemSteps = 78;
+        for (let i = 0; i <= stemSteps; i++) {
+          const t = i / stemSteps;
+          const sy = lerp(-112, 212, t);
+          const sx = Math.sin(t * Math.PI * 0.85) * 12 - t * 6;
+          const radius = lerp(5.2, 7.6, t);
+          const ringCount = 9;
+          for (let j = 0; j < ringCount; j++) {
+            const ang = (j / ringCount) * Math.PI * 2;
+            const lx = Math.cos(ang) * radius;
+            const lz = Math.sin(ang) * radius;
+            const ndl = clamp(0.45 + 0.55 * (Math.cos(ang - 0.6) * 0.7 + 0.3), 0.15, 1.0);
+            stemPoints.push({
+              x: sx + lx,
+              y: sy,
+              z: lz,
+              t,
+              shade: ndl,
+              ch: r() > 0.35 ? ROSE_CHARS[Math.floor(r() * 20)] : "|",
+              size: 5.5 + r() * 1.4
+            });
+          }
+        }
+
+        // Small thorns along stem
+        const thornConfigs = [
+          { t: 0.25, side: 1 },
+          { t: 0.48, side: -1 },
+          { t: 0.72, side: 1 }
+        ];
+        thornConfigs.forEach(th => {
+          const baseY = lerp(-112, 212, th.t);
+          const baseX = Math.sin(th.t * Math.PI * 0.85) * 12 - th.t * 6;
+          for (let k = 1; k <= 4; k++) {
+            stemPoints.push({
+              x: baseX + th.side * (5 + k * 2.2),
+              y: baseY - k * 0.8,
+              z: 1,
+              t: th.t,
+              shade: 0.72,
+              ch: k === 4 ? "^" : "+",
+              size: 5.0
+            });
+          }
+        });
+
+        // 2. Compound serrated green ASCII rose leaves
+        function addLeaflet(ox, oy, oz, angle, length, width, arch, appearT) {
+          const rows = 16;
+          for (let i = 0; i <= rows; i++) {
+            const u = i / rows;
+            const env = Math.sin(Math.pow(u, 0.78) * Math.PI);
+            const serrate = 1 + (i % 2 === 0 ? 0.08 : -0.04) * env;
+            const halfW = width * env * serrate;
+            const cols = Math.max(1, Math.round((halfW * 2) / 5.2));
+            for (let j = 0; j <= cols; j++) {
+              const v = cols === 0 ? 0 : (j / cols) * 2 - 1;
+              const lx = u * length;
+              const ly = v * halfW;
+              const lz = -Math.abs(v) * 4.5 + Math.sin(u * Math.PI) * arch;
+              const wx = ox + lx * Math.cos(angle) - ly * Math.sin(angle);
+              const wy = oy + lx * Math.sin(angle) + ly * Math.cos(angle);
+              const wz = oz + lz;
+              const isVein = Math.abs(v) < 0.14 || Math.abs(u - 0.5) < 0.05;
+              const shade = clamp(
+                0.35 + (1 - Math.abs(v)) * 0.35 + Math.sin(u * Math.PI) * 0.25 + (isVein ? 0.18 : 0) + (r() - 0.5) * 0.12,
+                0.15,
+                1.0
+              );
+              leafPoints.push({
+                x: wx,
+                y: wy,
+                z: wz,
+                appearT,
+                shade,
+                isVein,
+                ch: isVein ? "." : ROSE_CHARS[Math.floor(r() * ROSE_CHARS.length)],
+                size: 5.0 + r() * 1.4
+              });
+            }
+          }
+        }
+
+        // Left compound leaf branch
+        const ly1 = 42, lx1 = Math.sin(((ly1 + 112) / 324) * Math.PI * 0.85) * 12 - ((ly1 + 112) / 324) * 6;
+        for (let k = 1; k <= 8; k++) {
+          stemPoints.push({
+            x: lx1 - k * 4.2,
+            y: ly1 - k * 2.2,
+            z: 2,
+            t: 0.48,
+            shade: 0.65,
+            ch: ".",
+            size: 5.0
+          });
+        }
+        addLeaflet(lx1 - 24, ly1 - 12, 3, -Math.PI + 0.52, 54, 17, 10, 0.32);
+        addLeaflet(lx1 - 30, ly1 - 8, 5, Math.PI - 0.15, 68, 21, 12, 0.36);
+        addLeaflet(lx1 - 20, ly1 - 2, -4, Math.PI - 0.88, 48, 16, 8, 0.4);
+
+        // Right compound leaf branch
+        const ly2 = 96, lx2 = Math.sin(((ly2 + 112) / 324) * Math.PI * 0.85) * 12 - ((ly2 + 112) / 324) * 6;
+        for (let k = 1; k <= 8; k++) {
+          stemPoints.push({
+            x: lx2 + k * 4.0,
+            y: ly2 + k * 1.4,
+            z: 2,
+            t: 0.65,
+            shade: 0.65,
+            ch: ".",
+            size: 5.0
+          });
+        }
+        addLeaflet(lx2 + 24, ly2 + 6, 4, -0.18, 58, 18, 10, 0.48);
+        addLeaflet(lx2 + 28, ly2 + 12, -3, 0.42, 62, 19, 10, 0.52);
+
+        // Calyx sepals cupping the underside of the rose head
+        const sepalCount = 5;
+        for (let s = 0; s < sepalCount; s++) {
+          const sa = (s / sepalCount) * Math.PI * 2 + 0.3;
+          addLeaflet(
+            Math.cos(sa) * 12,
+            -104,
+            Math.sin(sa) * 12,
+            sa > Math.PI ? Math.PI - 0.65 : 0.65,
+            34,
+            9,
+            6,
+            0.22
+          );
+        }
+
+        // 3. Layered 3D Fibonacci-spiral Rose Petals
+        const GOLDEN = 2.399963229728653;
+        const totalPetals = 46;
+        const headCenterY = -126;
+
+        for (let p = 0; p < totalPetals; p++) {
+          const layer = p / (totalPetals - 1);
+          const az = p * GOLDEN;
+
+          const pWidth = lerp(22, 68, Math.pow(layer, 0.72));
+          const pHeight = lerp(28, 72, Math.pow(layer, 0.65));
+          const baseRadius = lerp(5, 32, Math.pow(layer, 0.92));
+
+          const budTilt = lerp(0.08, 0.58, Math.pow(layer, 1.15));
+          const bloomTilt = lerp(0.18, 1.48, Math.pow(layer, 0.85));
+
+          const rowsU = layer < 0.3 ? 6 : 8;
+          const colsV = layer < 0.3 ? 7 : 10;
+
+          for (let iu = 0; iu <= rowsU; iu++) {
+            const u = iu / rowsU;
+            const wProf = Math.sin(Math.pow(u, 0.62) * Math.PI * 0.94);
+            const curl = Math.pow(u, 2.3) * lerp(0.18, 0.68, layer);
+
+            for (let iv = 0; iv <= colsV; iv++) {
+              const v = (iv / colsV) * 2 - 1;
+              const cup = (1 - v * v) * lerp(0.32, 0.88, layer);
+              const ripple = Math.sin(v * Math.PI * 1.5 + p * 0.7) * u * u * 3.8;
+
+              const isRim = u > 0.84;
+              const isInner = layer < 0.25;
+
+              rosePoints.push({
+                az,
+                layer,
+                u,
+                v,
+                wProf,
+                curl,
+                cup,
+                ripple,
+                pWidth,
+                pHeight,
+                baseRadius,
+                budTilt,
+                bloomTilt,
+                headCenterY,
+                isRim,
+                isInner,
+                jitter: (r() - 0.5) * 0.14,
+                ch: ROSE_CHARS[Math.floor(r() * ROSE_CHARS.length)],
+                size: lerp(4.6, 6.2, layer) + r() * 1.1
+              });
+            }
+          }
+        }
+      }
+
+      // Compute 3D rose petal point position at given bloom progress + living breath
+      function evalRosePoint(pt, bloomProg, breath = 0) {
+        const b = easeInOutCubic(clamp(bloomProg, 0, 1));
+        const petalOpen = clamp((b - (1 - pt.layer) * 0.18) / 0.82, 0, 1);
+        const liveTilt = breath * (0.015 + pt.layer * 0.035) * petalOpen;
+        const tilt = lerp(pt.budTilt, pt.bloomTilt, easeOutCubic(petalOpen)) + liveTilt;
+
+        const localR = pt.baseRadius + Math.sin(tilt) * pt.u * pt.pHeight + pt.curl * petalOpen * 16 * pt.u;
+        const localY = -Math.cos(tilt) * pt.u * pt.pHeight + pt.layer * 18 + pt.curl * petalOpen * 14 * pt.u * pt.u;
+
+        const rAdj = localR + pt.cup * 12 + pt.ripple * 0.5;
+        const tx = Math.cos(pt.az) * rAdj;
+        const tz = Math.sin(pt.az) * rAdj;
+
+        const lat = pt.v * (pt.pWidth * 0.5) * pt.wProf * lerp(0.82, 1.08, petalOpen);
+        const lx = -Math.sin(pt.az) * lat;
+        const lz = Math.cos(pt.az) * lat;
+
+        return {
+          x: tx + lx,
+          y: pt.headCenterY + localY,
+          z: tz + lz,
+          petalOpen
+        };
+      }
+
+      // Simple 3D camera projection with mouse/touch parallax
+      function project3D(x, y, z, yaw, pitch) {
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const x1 = x * cy + z * sy;
+        const z1 = -x * sy + z * cy;
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const y2 = y * cp - z1 * sp;
+        const z2 = y * sp + z1 * cp;
+
+        const fov = 560;
+        const persp = fov / (fov + z2 + 120);
+        return {
+          sx: CX + x1 * SCALE * persp,
+          sy: CY + y2 * SCALE * persp,
+          z: z2,
+          persp
+        };
+      }
+
+      // Resize handler (fully responsive across all phones, tablets, laptops, ultrawides & landscape)
+      function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        const vv = window.visualViewport;
+        W = Math.round(vv ? vv.width : window.innerWidth);
+        H = Math.round(vv ? vv.height : window.innerHeight);
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        canvas.style.width = W + "px";
+        canvas.style.height = H + "px";
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        resetFontCache();
+
+        const isPortrait = H > W * 1.1;
+        const isShortLandscape = H <= 500 && W > H;
+        const isTablet = W >= 640 && W <= 1180;
+
+        CX = W * 0.5;
+        if (isShortLandscape) {
+          CY = H * 0.50;
+        } else if (isPortrait) {
+          CY = H * 0.46;
+        } else {
+          CY = H * 0.50;
+        }
+
+        // Fit both envelope+card (width ~300, height ~420) AND 3D rose (height ~400) comfortably
+        const availW = W * (isShortLandscape ? 0.72 : W < 400 ? 0.88 : isTablet ? 0.82 : 0.86);
+        const availH = H * (isShortLandscape ? 0.78 : isPortrait ? 0.68 : 0.72);
+        const scaleByW = availW / ENV_W;
+        const scaleByH = availH / 435;
+        SCALE = clamp(Math.min(scaleByW, scaleByH), 0.44, 1.48);
+      }
+
+      function checkEnvelopeHover(mx, my) {
+        if (state !== "idle") return false;
+        const hw = ENV_W * 0.54 * SCALE;
+        const hh = ENV_H * 0.54 * SCALE;
+        return Math.abs(mx - CX) <= hw && Math.abs(my - CY) <= hh;
+      }
+
+      // Interactive sparkle burst when tapping/clicking the blooming rose
+      const roseSparks = [];
+      function spawnRoseBurst(x, y) {
+        rosePulse = 1.0;
+        for (let i = 0; i < 24; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 28 + Math.random() * 115;
+          roseSparks.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 35,
+            age: 0,
+            life: 0.9 + Math.random() * 0.85,
+            size: 1.6 + Math.random() * 2.8,
+            ch: Math.random() > 0.45 ? "*" : ".",
+            col: Math.random() > 0.35 ? "255, 118, 162" : "255, 224, 234"
+          });
+        }
+      }
+
+      function drawRoseSparks(dt) {
+        // Gentle ambient rising crimson embers during bloom
+        if (state === "bloom" && Math.random() < dt * 7) {
+          roseSparks.push({
+            x: CX + (Math.random() - 0.5) * 180 * SCALE,
+            y: CY - 30 * SCALE + (Math.random() - 0.5) * 110 * SCALE,
+            vx: (Math.random() - 0.5) * 16,
+            vy: -(18 + Math.random() * 28),
+            age: 0,
+            life: 1.8 + Math.random() * 1.4,
+            size: 1.1 + Math.random() * 1.8,
+            ch: Math.random() > 0.5 ? "." : "*",
+            col: Math.random() > 0.4 ? "255, 150, 184" : "255, 226, 236"
+          });
+        }
+
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const drag = Math.exp(-1.5 * dt);
+        for (let i = roseSparks.length - 1; i >= 0; i--) {
+          const p = roseSparks[i];
+          p.age += dt;
+          if (p.age >= p.life) {
+            roseSparks.splice(i, 1);
+            continue;
+          }
+          const t = p.age / p.life;
+          p.vx *= drag;
+          p.vy *= drag;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          const a = Math.sin(t * Math.PI) * 0.85;
+          ctx.fillStyle = `rgba(${p.col}, ${a.toFixed(3)})`;
+          setMonoFont(p.size * 3.4 * SCALE);
+          ctx.fillText(p.ch, p.x, p.y);
+        }
+        ctx.restore();
+      }
+
+      function openEnvelope() {
+        if (state !== "idle") return;
+        state = "opening";
+        seqTime = 0;
+        spawnSealBurst();
+
+        hudHint.classList.add("hidden");
+        skipBtn.classList.remove("hidden");
+        replayBtn.classList.remove("hidden");
+        progressBar.classList.add("visible");
+        canvas.classList.remove("clickable");
+
+        if (soundOn) {
+          bgMusic.currentTime = 0;
+          musicCurrentVol = 0;
+          musicTargetVol = 1;
+          bgMusic.volume = 0;
+          bgMusic.play().catch(() => {});
+        }
+      }
+
+      function replayAll() {
+        state = "idle";
+        seqTime = 0;
+        rosePulse = 0;
+        sealBurst.length = 0;
+        shockwaves.length = 0;
+        roseSparks.length = 0;
+        hudHint.classList.remove("hidden");
+        hudCaption.classList.remove("visible");
+        skipBtn.classList.add("hidden");
+        replayBtn.classList.add("hidden");
+        progressBar.classList.remove("visible");
+        progressFill.style.width = "0%";
+        musicTargetVol = 0;
+      }
+
+      function skipToNext() {
+        if (state === "opening" && seqTime < T_OPEN_END - 0.1) {
+          seqTime = T_OPEN_END;
+          state = "dissolve";
+        } else if (state === "dissolve") {
+          seqTime = T_DISSOLVE_END;
+          state = "bloom";
+          skipBtn.classList.add("hidden");
+        }
+      }
+
+      // Event listeners
+      window.addEventListener("resize", resize);
+      window.addEventListener("orientationchange", () => setTimeout(resize, 120));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", resize);
+      }
+      const isTouch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+      hudHint.textContent = isTouch ? "tap the envelope to open" : "click the envelope to open";
+
+      window.addEventListener("pointermove", (e) => {
+        pointer.rawX = e.clientX;
+        pointer.rawY = e.clientY;
+        pointer.tx = (e.clientX / Math.max(1, W) - 0.5) * 2;
+        pointer.ty = (e.clientY / Math.max(1, H) - 0.5) * 2;
+        pointer.hoverEnv = checkEnvelopeHover(e.clientX, e.clientY);
+        canvas.classList.toggle("clickable", pointer.hoverEnv || state === "bloom");
+
+        const dx = e.clientX - pointer.lastTrailX;
+        const dy = e.clientY - pointer.lastTrailY;
+        if (dx * dx + dy * dy > 160) {
+          pointer.lastTrailX = e.clientX;
+          pointer.lastTrailY = e.clientY;
+          spawnCursorTrail(e.clientX, e.clientY);
+        }
+      });
+
+      window.addEventListener("pointerleave", () => {
+        pointer.tx = 0;
+        pointer.ty = 0;
+        pointer.hoverEnv = false;
+        canvas.classList.remove("clickable");
+      });
+
+      window.addEventListener("pointerdown", (e) => {
+        if (e.target.closest && e.target.closest(".controls")) return;
+        if (state === "idle" && checkEnvelopeHover(e.clientX, e.clientY)) {
+          openEnvelope();
+        } else if (state === "bloom") {
+          spawnRoseBurst(e.clientX, e.clientY);
+        }
+      });
+
+      soundBtn.addEventListener("click", () => {
+        soundOn = !soundOn;
+        soundBtn.textContent = soundOn ? "sound: on" : "sound: off";
+        if (!soundOn) {
+          musicTargetVol = 0;
+        } else if (state !== "idle") {
+          musicTargetVol = 1;
+          bgMusic.play().catch(() => {});
+        }
+      });
+
+      replayBtn.addEventListener("click", replayAll);
+      skipBtn.addEventListener("click", skipToNext);
+
+      // Smooth audio fade tick
+      function updateAudio(dt) {
+        musicCurrentVol = damp(musicCurrentVol, musicTargetVol, musicTargetVol > musicCurrentVol ? 2.4 : 4.2, dt);
+        bgMusic.volume = clamp(musicCurrentVol, 0, 1);
+        if (musicTargetVol === 0 && musicCurrentVol < 0.01 && !bgMusic.paused) {
+          bgMusic.pause();
+          if (state === "idle") bgMusic.currentTime = 0;
+        }
+      }
+
+      // -------------------------------------------------------------
+      // RENDERING LAYERS
+      // -------------------------------------------------------------
+
+      function drawBackgroundGlow(intensity, hueShift = 0) {
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, W, H);
+
+        const pulse = 0.88 + Math.sin(globalTime * 1.1) * 0.12;
+        const rad = Math.max(W, H) * 0.56;
+        const gx = CX + pointer.x * 18 * SCALE;
+        const gy = CY - 18 * SCALE + pointer.y * 12 * SCALE;
+        const g = ctx.createRadialGradient(gx, gy, 10, gx, gy + 10 * SCALE, rad);
+        const r = Math.round(lerp(95, 168, hueShift));
+        const b = Math.round(lerp(28, 54, hueShift));
+        g.addColorStop(0, `rgba(${r}, 10, ${b}, ${(0.23 * intensity * pulse).toFixed(3)})`);
+        g.addColorStop(0.42, `rgba(48, 4, 18, ${(0.12 * intensity * pulse).toFixed(3)})`);
+        g.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      function drawAtmosphere(dt, intensity = 1) {
+        // Soft floating ambient bokeh orbs
+        for (let i = 0; i < bokehOrbs.length; i++) {
+          const b = bokehOrbs[i];
+          b.x += (b.vx + Math.sin(globalTime * 0.25 + b.phase) * 0.004) * dt;
+          b.y += b.vy * dt;
+          if (b.y < -0.15) { b.y = 1.15; b.x = rand(); }
+          if (b.x < -0.15) b.x = 1.15;
+          if (b.x > 1.15) b.x = -0.15;
+
+          const bx = b.x * W - pointer.x * 14;
+          const by = b.y * H - pointer.y * 10;
+          const pulse = 0.65 + 0.35 * Math.sin(globalTime * 0.7 + b.phase);
+          const rad = b.r * SCALE;
+          const og = ctx.createRadialGradient(bx, by, 1, bx, by, rad);
+          og.addColorStop(0, `rgba(${b.hue}, ${(b.alpha * pulse * intensity).toFixed(4)})`);
+          og.addColorStop(1, `rgba(${b.hue}, 0)`);
+          ctx.fillStyle = og;
+          ctx.beginPath();
+          ctx.arc(bx, by, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Twinkling stardust with gentle parallax
+        for (let i = 0; i < stardust.length; i++) {
+          const s = stardust[i];
+          s.y += s.vy * dt;
+          if (s.y < -0.02) { s.y = 1.02; s.x = rand(); }
+          const tw = 0.24 + 0.76 * (0.5 + 0.5 * Math.sin(globalTime * s.speed + s.phase));
+          const sx = s.x * W - pointer.x * 12 * s.depth;
+          const sy = s.y * H - pointer.y * 8 * s.depth;
+          ctx.fillStyle = `rgba(${s.color}, ${(tw * 0.48 * intensity).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Drifting tumbling crimson rose petals with parallax
+        for (let i = 0; i < bgPetals.length; i++) {
+          const p = bgPetals[i];
+          p.x += (p.vx + Math.sin(globalTime * 0.6 + p.tilt) * 0.006) * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vrot * dt;
+          p.tilt += p.vtilt * dt;
+          if (p.y > 1.08) { p.y = -0.08; p.x = rand(); }
+          if (p.x < -0.08) p.x = 1.08;
+          if (p.x > 1.08) p.x = -0.08;
+
+          const px = p.x * W - pointer.x * 20 * p.depth;
+          const py = p.y * H - pointer.y * 14 * p.depth;
+          const sx = p.size * (0.65 + 0.35 * Math.abs(Math.cos(p.tilt))) * SCALE * 0.9;
+          const sy = p.size * 1.28 * SCALE * 0.9;
+
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = p.alpha * intensity;
+
+          const pg = ctx.createRadialGradient(-sx * 0.2, -sy * 0.25, 1, 0, 0, sy);
+          pg.addColorStop(0, "#d42254");
+          pg.addColorStop(0.55, "#720722");
+          pg.addColorStop(1, "#2a010b");
+          ctx.fillStyle = pg;
+
+          ctx.beginPath();
+          ctx.moveTo(0, -sy * 0.65);
+          ctx.bezierCurveTo(sx, -sy * 0.55, sx * 0.9, sy * 0.45, 0, sy * 0.65);
+          ctx.bezierCurveTo(-sx * 0.9, sy * 0.45, -sx, -sy * 0.55, 0, -sy * 0.65);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Subtle interactive cursor stardust trail
+        for (let i = cursorTrail.length - 1; i >= 0; i--) {
+          const t = cursorTrail[i];
+          t.age += dt;
+          if (t.age >= t.life) {
+            cursorTrail.splice(i, 1);
+            continue;
+          }
+          t.x += t.vx * dt;
+          t.y += t.vy * dt;
+          t.vx *= Math.exp(-3.0 * dt);
+          const a = Math.sin((1 - t.age / t.life) * Math.PI * 0.5) * 0.58;
+          ctx.fillStyle = `rgba(${t.col}, ${a.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, t.r * (0.5 + 0.5 * (1 - t.age / t.life)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawEnvelopeBody(alpha, flapOpenProg, yOffset = 0, xOffset = 0, tiltAmt = 0) {
+        if (alpha <= 0.01) return;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        const cx = CX + xOffset;
+        const cy = CY + yOffset;
+        if (tiltAmt !== 0) {
+          ctx.translate(cx, cy);
+          ctx.rotate(tiltAmt);
+          ctx.translate(-cx, -cy);
+        }
+
+        const ex = cx - ENV_W * 0.5 * SCALE;
+        const ey = cy - ENV_H * 0.5 * SCALE;
+        const ew = ENV_W * SCALE;
+        const eh = ENV_H * SCALE;
+
+        // Smooth envelope border glow reacting to smoothed hoverAmt
+        if (state === "idle" && pointer.hoverAmt > 0.01) {
+          ctx.save();
+          ctx.shadowColor = `rgba(255, 95, 138, ${(0.45 * pointer.hoverAmt).toFixed(3)})`;
+          ctx.shadowBlur = 28 * pointer.hoverAmt;
+          ctx.strokeStyle = `rgba(255, 170, 194, ${(0.28 * pointer.hoverAmt).toFixed(3)})`;
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(ex, ey, ew, eh);
+          ctx.restore();
+        }
+
+        // Front pocket dark backing so rising card tucks cleanly inside
+        if (flapOpenProg > 0.02) {
+          ctx.fillStyle = "rgba(6, 4, 5, 0.88)";
+          ctx.beginPath();
+          ctx.moveTo(ex, ey);
+          ctx.lineTo(cx, ey + eh * 0.58);
+          ctx.lineTo(ex + ew, ey);
+          ctx.lineTo(ex + ew, ey + eh);
+          ctx.lineTo(ex, ey + eh);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Use pre-filtered front points when flap is opening
+        const list = flapOpenProg > 0.02 ? envFrontPoints : envPoints;
+        for (let i = 0; i < list.length; i++) {
+          const p = list[i];
+          const shimmer = 0.9 + Math.sin(globalTime * 1.8 + p.seed) * 0.1;
+          const v = Math.round(clamp(p.lum * shimmer, 0.06, 1.0) * 238);
+          const warmR = Math.min(255, v + Math.round(p.warm * 22));
+          ctx.fillStyle = `rgb(${warmR},${v - 2},${v - 8})`;
+          setMonoFont(p.size * SCALE);
+          ctx.fillText(p.ch, cx + p.x * SCALE, cy + p.y * SCALE);
+        }
+
+        ctx.restore();
+      }
+
+      function drawEnvelopeTopFlap(alpha, openProg, yOffset = 0, xOffset = 0, tiltAmt = 0) {
+        if (alpha <= 0.01) return;
+        const flapY = Math.cos(openProg * Math.PI); // 1 (closed) -> -1 (open upward)
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        const cx = CX + xOffset;
+        const cy = CY + yOffset;
+        if (tiltAmt !== 0) {
+          ctx.translate(cx, cy);
+          ctx.rotate(tiltAmt);
+          ctx.translate(-cx, -cy);
+        }
+
+        // Dark inner pocket lining triangle BEHIND the rising letter card
+        if (openProg > 0.02) {
+          const ex = cx - ENV_W * 0.5 * SCALE;
+          const ey = cy - ENV_H * 0.5 * SCALE;
+          const ew = ENV_W * SCALE;
+          const eh = ENV_H * SCALE;
+          ctx.fillStyle = "#140b10";
+          ctx.beginPath();
+          ctx.moveTo(ex, ey);
+          ctx.lineTo(ex + ew, ey);
+          ctx.lineTo(cx, ey + eh * 0.58);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const topEdgeY = -ENV_H / 2;
+        const horizScale = 1 + (1 - Math.abs(flapY)) * -0.05;
+        const lightFactor = flapY >= 0 ? (0.65 + 0.35 * flapY) : (0.35 + 0.25 * Math.abs(flapY));
+
+        for (let i = 0; i < flapPoints.length; i++) {
+          const p = flapPoints[i];
+          const dy = p.y - topEdgeY;
+          const projY = topEdgeY + dy * flapY;
+          const v = Math.round(clamp(p.lum * lightFactor, 0.06, 1.0) * 242);
+          ctx.fillStyle = `rgb(${v + 4},${v},${v - 6})`;
+          setMonoFont(p.size * SCALE);
+          ctx.fillText(p.ch, cx + p.x * horizScale * SCALE, cy + projY * SCALE);
+        }
+        ctx.restore();
+      }
+
+      function drawWaxSeal(alpha, scaleMul = 1, yOffset = 0, xOffset = 0, tiltAmt = 0) {
+        if (alpha <= 0.01) return;
+        const beatSpeed = lerp(2.15, 4.8, pointer.hoverAmt);
+        const beatAmp = lerp(0.035, 0.072, pointer.hoverAmt);
+        const beat = 1 + Math.sin(globalTime * beatSpeed) * beatAmp;
+        const drawSize = 112 * SCALE * beat * scaleMul;
+
+        const cx = CX + xOffset;
+        const cy = CY + yOffset;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        if (tiltAmt !== 0) {
+          ctx.translate(cx, cy);
+          ctx.rotate(tiltAmt);
+          ctx.translate(-cx, -cy);
+        }
+        ctx.drawImage(
+          heartCanvas,
+          cx - drawSize / 2,
+          cy + 8 * SCALE - drawSize / 2,
+          drawSize,
+          drawSize
+        );
+        ctx.restore();
+      }
+
+      function drawSealBurst(dt) {
+        // Expanding soft shockwave rings
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.age += dt;
+          if (sw.age < 0) continue;
+          if (sw.age >= sw.life) {
+            shockwaves.splice(i, 1);
+            continue;
+          }
+          const t = sw.age / sw.life;
+          const e = easeOutQuart(t);
+          const rad = (24 + sw.maxR * e) * SCALE;
+          const a = (1 - t) * 0.42;
+          ctx.save();
+          ctx.strokeStyle = `rgba(${sw.color}, ${a.toFixed(3)})`;
+          ctx.lineWidth = Math.max(0.6, (1 - t) * 2.8 * SCALE);
+          ctx.beginPath();
+          ctx.arc(CX, CY + 6 * SCALE, rad, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Ember sparks with graceful air drag
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const drag = Math.exp(-1.6 * dt);
+        for (let i = sealBurst.length - 1; i >= 0; i--) {
+          const p = sealBurst[i];
+          p.age += dt;
+          if (p.age >= p.life) {
+            sealBurst.splice(i, 1);
+            continue;
+          }
+          const t = p.age / p.life;
+          p.vx *= drag;
+          p.vy = p.vy * drag + 165 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          const a = Math.pow(1 - t, 1.35) * 0.96;
+          ctx.fillStyle = `rgba(${p.col[0]}, ${p.col[1]}, ${p.col[2]}, ${a.toFixed(3)})`;
+          setMonoFont(p.size * 2.2 * SCALE);
+          ctx.fillText(p.ch, CX + p.x * SCALE, CY + p.y * SCALE);
+        }
+        ctx.restore();
+      }
+
+      function drawLetterCard(alpha, slideProg, typeProg, yOffset = 0) {
+        if (alpha <= 0.01 || slideProg <= 0.01) return;
+        const cw = ENV_W * 0.84 * SCALE;
+        const ch = ENV_H * 0.88 * SCALE;
+        const envTopY = CY - ENV_H * 0.5 * SCALE + yOffset;
+        const cardX = CX - cw / 2;
+        const hiddenY = envTopY + 12 * SCALE;
+        const shownY = envTopY - ch * 0.68;
+        const cardY = lerp(hiddenY, shownY, easeOutQuint(slideProg));
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        // Clip cleanly above bottom of envelope front pocket so it emerges naturally
+        ctx.beginPath();
+        ctx.rect(0, 0, W, envTopY + ENV_H * 0.14 * SCALE);
+        ctx.clip();
+
+        // Card drop shadow
+        ctx.shadowColor = "rgba(0, 0, 0, 0.72)";
+        ctx.shadowBlur = 26;
+        ctx.shadowOffsetY = 8;
+
+        // Warm cream parchment gradient
+        const cg = ctx.createLinearGradient(cardX, cardY, cardX, cardY + ch);
+        cg.addColorStop(0, "#f4ebe0");
+        cg.addColorStop(0.5, "#e8ded2");
+        cg.addColorStop(1, "#d9ccbe");
+        ctx.fillStyle = cg;
+        ctx.fillRect(cardX, cardY, cw, ch);
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        // Subtle animated paper sheen sweeping gently across card
+        const sheenPos = ((globalTime * 0.28) % 2.4) - 0.7;
+        const sheenGrad = ctx.createLinearGradient(
+          cardX + cw * sheenPos,
+          cardY,
+          cardX + cw * (sheenPos + 0.45),
+          cardY + ch
+        );
+        sheenGrad.addColorStop(0, "rgba(255, 250, 244, 0)");
+        sheenGrad.addColorStop(0.5, "rgba(255, 245, 238, 0.18)");
+        sheenGrad.addColorStop(1, "rgba(255, 250, 244, 0)");
+        ctx.fillStyle = sheenGrad;
+        ctx.fillRect(cardX, cardY, cw, ch);
+
+        // Delicate outer & inner vintage borders
+        ctx.strokeStyle = "rgba(110, 96, 86, 0.36)";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(cardX + 1, cardY + 1, cw - 2, ch - 2);
+        ctx.strokeStyle = "rgba(120, 102, 90, 0.26)";
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(cardX + 7 * SCALE, cardY + 7 * SCALE, cw - 14 * SCALE, ch - 14 * SCALE);
+
+        // Typewriter text with smooth breathing cursor
+        const easedType = typeProg < 1 ? easeInOutSine(clamp(typeProg, 0, 1)) * 0.12 + typeProg * 0.88 : 1;
+        const shownCount = Math.floor(FULL_LETTER.length * clamp(easedType, 0, 1));
+        const visibleText = FULL_LETTER.slice(0, shownCount);
+        const lines = visibleText.split("\n");
+
+        const fontSize = Math.max(8, Math.round(12.0 * SCALE));
+        setMonoFont(fontSize, "400");
+        ctx.fillStyle = "#2b2022";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        const lineH = fontSize * 1.52;
+        const startY = cardY + ch * 0.22;
+        for (let i = 0; i < lines.length; i++) {
+          const text = lines[i];
+          const ly = startY + i * lineH;
+          ctx.fillText(text, CX, ly, cw * 0.86);
+
+          // Soft pulsing cursor right after the last typed line
+          if (i === lines.length - 1 && typeProg > 0.01 && typeProg < 1) {
+            const tw = Math.min(ctx.measureText(text).width, cw * 0.86);
+            ctx.save();
+            ctx.fillStyle = "rgba(92, 46, 58, 0.85)";
+            ctx.fillRect(CX + tw * 0.5 + 2 * SCALE, ly - fontSize * 0.44, Math.max(1.2, 1.4 * SCALE), fontSize * 0.88);
+            ctx.restore();
+          }
+        }
+
+        // Elegant italic serif signature "— for Lovenda" fading in gently after typewriter completes
+        const sigProg = clamp((typeProg - 0.92) / 0.08, 0, 1);
+        if (sigProg > 0.01) {
+          const sigEase = easeOutCubic(sigProg);
+          const sigSize = Math.max(10.5, 16.5 * SCALE);
+          const sigY = startY + LETTER_LINES.length * lineH + fontSize * 0.65 + (1 - sigEase) * 5 * SCALE;
+          ctx.save();
+          resetFontCache();
+          ctx.globalAlpha = alpha * sigEase;
+          ctx.font = `italic 600 ${sigSize.toFixed(1)}px "Cormorant Garamond", Georgia, serif`;
+          ctx.fillStyle = "#8c1d3e";
+          ctx.fillText(LETTER_SIGNATURE, CX, sigY, cw * 0.82);
+
+          // Subtle tiny decorative divider line above signature
+          const lineW = 34 * SCALE * sigEase;
+          ctx.strokeStyle = "rgba(156, 48, 82, 0.36)";
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(CX - lineW, sigY - sigSize * 0.88);
+          ctx.lineTo(CX + lineW, sigY - sigSize * 0.88);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawMorphVortex(prog) {
+        const p1 = easeInOutCubic(clamp(prog / 0.5, 0, 1));
+        const p2 = clamp((prog - 0.5) / 0.5, 0, 1);
+
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        // Vertical blazing neon-crimson core aura around emerging stem (additive glow)
+        if (prog > 0.24) {
+          const beamAlpha = Math.sin(clamp((prog - 0.24) / 0.76, 0, 1) * Math.PI) * 0.78;
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const bg = ctx.createRadialGradient(CX, CY - 20 * SCALE, 6, CX, CY - 10 * SCALE, 158 * SCALE);
+          bg.addColorStop(0, `rgba(255, 195, 215, ${(beamAlpha * 0.65).toFixed(3)})`);
+          bg.addColorStop(0.28, `rgba(255, 36, 96, ${(beamAlpha * 0.52).toFixed(3)})`);
+          bg.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
+
+        for (let i = 0; i < morphParticles.length; i++) {
+          const m = morphParticles[i];
+          const localP = clamp((p1 - m.delay * 0.38) / (1 - m.delay * 0.38), 0, 1);
+          const e = easeInOutCubic(localP);
+
+          const swirlX = Math.sin(localP * Math.PI) * m.swirl;
+          let x = lerp(m.sx, m.tx, e) + swirlX;
+          let y = lerp(m.sy, m.ty, e);
+
+          if (p2 > 0) {
+            const sp = easeOutCubic(p2);
+            x += m.sparkVx * sp * 0.85;
+            y += m.sparkVy * sp * 0.75;
+          }
+
+          const alpha = p2 > 0 ? Math.max(0, 1 - Math.pow(p2, 1.4)) : (0.28 + 0.72 * localP);
+          if (alpha <= 0.02) continue;
+
+          const cr = Math.round(lerp(m.baseCol[0], m.hotCol[0], e));
+          const cg = Math.round(lerp(m.baseCol[1], m.hotCol[1], e));
+          const cb = Math.round(lerp(m.baseCol[2], m.hotCol[2], e));
+
+          ctx.fillStyle = `rgba(${cr},${cg},${cb},${(alpha * 0.92).toFixed(3)})`;
+          setMonoFont(m.size * SCALE);
+          ctx.fillText(m.ch, CX + x * SCALE, CY + y * SCALE);
+        }
+
+        ctx.restore();
+      }
+
+      // Reusable queue array to minimize GC pauses during 3D rose rendering
+      const renderQueue = [];
+      function drawRose3D(stemProg, bloomProg, alpha = 1) {
+        if (alpha <= 0.01 || stemProg <= 0.01) return;
+
+        // Gentle organic sway + living breathing + interactive tap pulse + 3D parallax
+        const swayYaw = Math.sin(globalTime * 0.52) * 0.14 + pointer.x * 0.44;
+        const swayPitch = 0.08 + Math.sin(globalTime * 0.4) * 0.042 - pointer.y * 0.22;
+        const breath = Math.sin(globalTime * 0.95) + rosePulse * 1.15;
+
+        renderQueue.length = 0;
+
+        // 1. Stem points
+        for (let i = 0; i < stemPoints.length; i++) {
+          const sp = stemPoints[i];
+          const appear = 1 - sp.t;
+          if (appear > stemProg) continue;
+          const p = project3D(sp.x, sp.y, sp.z, swayYaw * 0.45, swayPitch * 0.35);
+          const g = Math.round(lerp(42, 138, sp.shade));
+          const rr = Math.round(lerp(18, 66, sp.shade));
+          const bb = Math.round(lerp(24, 78, sp.shade));
+          renderQueue.push({
+            sx: p.sx,
+            sy: p.sy,
+            z: p.z + 10,
+            ch: sp.ch,
+            size: sp.size * SCALE * p.persp,
+            col: `rgba(${rr},${g},${bb},${alpha.toFixed(3)})`
+          });
+        }
+
+        // 2. Leaves
+        for (let i = 0; i < leafPoints.length; i++) {
+          const lp = leafPoints[i];
+          if (stemProg < lp.appearT) continue;
+          const lfAlpha = easeOutCubic(clamp((stemProg - lp.appearT) / 0.28, 0, 1)) * alpha;
+          const p = project3D(lp.x, lp.y, lp.z, swayYaw * 0.5, swayPitch * 0.35);
+          const g = Math.round(lerp(34, lp.isVein ? 168 : 132, lp.shade));
+          const rr = Math.round(lerp(14, lp.isVein ? 86 : 62, lp.shade));
+          const bb = Math.round(lerp(20, lp.isVein ? 96 : 74, lp.shade));
+          renderQueue.push({
+            sx: p.sx,
+            sy: p.sy,
+            z: p.z + 8,
+            ch: lp.ch,
+            size: lp.size * SCALE * p.persp,
+            col: `rgba(${rr},${g},${bb},${lfAlpha.toFixed(3)})`
+          });
+        }
+
+        // 3. Rose petals (bud -> lush full bloom!)
+        const headAlpha = easeOutCubic(clamp((stemProg - 0.5) / 0.34, 0, 1)) * alpha;
+        if (headAlpha > 0.01) {
+          for (let i = 0; i < rosePoints.length; i++) {
+            const rp = rosePoints[i];
+            const ev = evalRosePoint(rp, bloomProg, breath);
+            const p = project3D(ev.x, ev.y, ev.z, swayYaw, swayPitch);
+
+            const rimBoost = rp.isRim ? 0.38 : rp.u * 0.16;
+            const depthShade = clamp(
+              0.32 + rp.layer * 0.38 + rimBoost + (p.z < 0 ? 0.2 : -0.06) + rp.jitter,
+              0.14,
+              1.0
+            );
+
+            const rr = Math.round(lerp(64, rp.isRim ? 255 : 228, depthShade));
+            const gg = Math.round(lerp(4, rp.isRim ? 114 : 42, depthShade));
+            const bb = Math.round(lerp(20, rp.isRim ? 160 : 88, depthShade));
+
+            renderQueue.push({
+              sx: p.sx,
+              sy: p.sy,
+              z: p.z,
+              ch: rp.ch,
+              size: rp.size * SCALE * p.persp,
+              col: `rgba(${rr},${gg},${bb},${headAlpha.toFixed(3)})`
+            });
+          }
+        }
+
+        // Painter's sort back -> front
+        renderQueue.sort((a, b) => b.z - a.z);
+
+        // Soft pulsing glowing aura & delicate ring halo behind rose head
+        if (headAlpha > 0.01) {
+          const hp = project3D(0, -126, 0, swayYaw, swayPitch);
+          const glowPulse = 0.92 + Math.sin(globalTime * 1.15) * 0.08 + rosePulse * 0.18;
+          const rg = ctx.createRadialGradient(
+            hp.sx, hp.sy, 8,
+            hp.sx, hp.sy, 154 * SCALE * (0.72 + bloomProg * 0.45) * glowPulse
+          );
+          rg.addColorStop(0, `rgba(225, 28, 86, ${(0.38 * headAlpha).toFixed(3)})`);
+          rg.addColorStop(0.55, `rgba(120, 8, 42, ${(0.15 * headAlpha).toFixed(3)})`);
+          rg.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = rg;
+          ctx.fillRect(0, 0, W, H);
+
+          if (bloomProg > 0.35) {
+            const ringA = clamp((bloomProg - 0.35) / 0.65, 0, 1) * headAlpha * 0.16;
+            ctx.save();
+            ctx.strokeStyle = `rgba(255, 160, 192, ${ringA.toFixed(3)})`;
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.arc(hp.sx, hp.sy, (104 + Math.sin(globalTime * 0.8) * 6 + rosePulse * 14) * SCALE, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let i = 0; i < renderQueue.length; i++) {
+          const q = renderQueue[i];
+          ctx.fillStyle = q.col;
+          setMonoFont(q.size);
+          ctx.fillText(q.ch, q.sx, q.sy);
+        }
+        ctx.restore();
+      }
+
+      // -------------------------------------------------------------
+      // MAIN HIGH-REFRESH-RATE ANIMATION LOOP
+      // -------------------------------------------------------------
+      function frame(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        globalTime += dt;
+
+        // Exponentially damped pointer, hover & rose pulse smoothing
+        pointer.x = damp(pointer.x, pointer.tx, 5.5, dt);
+        pointer.y = damp(pointer.y, pointer.ty, 5.5, dt);
+        pointer.hoverAmt = damp(pointer.hoverAmt, pointer.hoverEnv ? 1 : 0, 7.5, dt);
+        rosePulse = damp(rosePulse, 0, 3.8, dt);
+
+        updateAudio(dt);
+
+        if (state !== "idle") {
+          seqTime += dt;
+          const pct = clamp((seqTime / T_TOTAL) * 100, 0, 100);
+          progressFill.style.width = `${pct.toFixed(2)}%`;
+        }
+
+        // State transitions matching reference pacing (with extra time to read Lovenda's letter)
+        if (state === "opening" && seqTime >= T_OPEN_END) {
+          state = "dissolve";
+        } else if (state === "dissolve" && seqTime >= T_DISSOLVE_END) {
+          state = "bloom";
+          skipBtn.classList.add("hidden");
+        }
+
+        // Background & atmosphere
+        const glowHue = state === "bloom" ? 1 : state === "dissolve" ? 0.65 : 0;
+        drawBackgroundGlow(1, glowHue);
+        drawAtmosphere(dt, state === "idle" ? 0.7 : 1.0);
+
+        if (state === "idle") {
+          const floatY = Math.sin(globalTime * 1.65) * 5.2 * SCALE;
+          const hoverY = -5.5 * SCALE * pointer.hoverAmt;
+          const envX = pointer.x * 7 * SCALE;
+          const envY = floatY + hoverY + pointer.y * 5 * SCALE;
+          const tilt = pointer.x * 0.022;
+
+          drawEnvelopeBody(1, 0, envY, envX, tilt);
+          drawEnvelopeTopFlap(1, 0, envY, envX, tilt);
+          drawWaxSeal(1, lerp(1.0, 1.085, pointer.hoverAmt), envY, envX, tilt);
+        } else if (state === "opening") {
+          const sealFade = clamp(1 - easeOutCubic(clamp(seqTime / 0.36, 0, 1)), 0, 1);
+          const flapProg = easeOutCubic(clamp((seqTime - 0.08) / 0.74, 0, 1));
+          const slideProg = clamp((seqTime - 0.44) / 0.98, 0, 1);
+          const typeProg = clamp((seqTime - 1.15) / 3.15, 0, 1);
+          const driftDown = easeInOutCubic(clamp((seqTime - 0.4) / 1.05, 0, 1)) * 46 * SCALE;
+
+          drawEnvelopeTopFlap(1, flapProg, driftDown);
+          drawLetterCard(1, slideProg, typeProg, driftDown);
+          drawEnvelopeBody(1, flapProg, driftDown);
+          drawWaxSeal(sealFade, 1 + (1 - sealFade) * 0.5, driftDown);
+          drawSealBurst(dt);
+        } else if (state === "dissolve") {
+          const dProg = clamp((seqTime - T_OPEN_END) / (T_DISSOLVE_END - T_OPEN_END), 0, 1);
+          const envFade = 1 - easeInOutCubic(clamp(dProg / 0.28, 0, 1));
+          if (envFade > 0.01) {
+            drawEnvelopeTopFlap(envFade, 1, 46 * SCALE);
+            drawLetterCard(envFade, 1, 1, 46 * SCALE);
+            drawEnvelopeBody(envFade, 1, 46 * SCALE);
+          }
+
+          const stemProg = easeOutQuart(clamp((dProg - 0.2) / 0.8, 0, 1));
+          drawRose3D(stemProg, 0.05, 1);
+          drawMorphVortex(dProg);
+        } else if (state === "bloom") {
+          const bTime = seqTime - T_DISSOLVE_END;
+          const bloomProg = easeOutQuint(clamp(bTime / T_BLOOM_DUR, 0, 1));
+          drawRose3D(1, bloomProg, 1);
+          drawRoseSparks(dt);
+          if (bTime > 1.7) {
+            hudCaption.classList.add("visible");
+          }
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      // Initialize everything and start!
+      resize();
+      buildEnvelopeGeometry();
+      buildHeartWaxSeal();
+      initAtmosphere();
+      buildMorphParticles();
+      buildRose3D();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
